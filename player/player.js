@@ -355,13 +355,22 @@ async function buildSlide(entry) {
   if (entry.slide.type === "video") {
     const v = document.createElement("video");
     v.className = "main";
-    v.src = entry.slide.src;
+    // attributs (et pas seulement propriétés) : Safari sur iPhone/iPad en a besoin pour une lecture automatique muette
+    v.setAttribute("muted", "");
+    v.setAttribute("playsinline", "");
     v.muted = true;
     v.playsInline = true;
     v.preload = "auto";
+    v.src = entry.slide.src;
     root.appendChild(v);
     addRibbon(root, entry.unit);
-    await waitFor(v, "canplay");
+    const ready = waitFor(v, "canplay");
+    // Safari ne charge pas la vidéo tant qu'on ne demande pas la lecture : on la lance, puis on la remet au début
+    const kick = v.play();
+    if (kick && kick.catch) kick.catch(() => {});
+    await ready;
+    v.pause();
+    try { v.currentTime = 0; } catch (_) { /* ignoré */ }
     placeRibbon(root, v.videoWidth, v.videoHeight);
     return { el: root, video: v };
   }
