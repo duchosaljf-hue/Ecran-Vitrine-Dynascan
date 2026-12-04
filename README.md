@@ -120,7 +120,7 @@ La synchronisation Google Drive n'existe plus : on dépose désormais les affich
 - **Écran Android (Canlarriz) revenu au menu ou au bureau Android** : si `ADB_SCREENS` est renseigné dans `config.env`
   (ex. `ADB_SCREENS="canlarriz=192.168.1.16:5555"`), le contrôle `vitrine-screenwatch` relance Magic Player quand la page
   ne répond plus depuis 4 minutes (puis redémarre l'écran, au plus une fois toutes les 2 heures) et envoie un e-mail.
-  Journal : `journalctl -t vitrine-screenwatch`. Pour régler un écran sans être interrompu : `touch ~/Ecran-Vitrine-Dynascan/data/screenwatch/pause` (2 heures).
+  Journal : `journalctl -t vitrine-screenwatch`. Avant chaque relance, l'état d'Android est relevé dans `data/screenwatch/journaux/` (60 derniers relevés). Pour régler un écran sans être interrompu : `touch ~/Ecran-Vitrine-Dynascan/data/screenwatch/pause` (2 heures).
 - **Un écran apparaît hors ligne** : il n'a pas interrogé le serveur depuis plus de 2 minutes (écran éteint, Wi-Fi coupé, mauvaise adresse).
 - **Sauvegarde / restauration** : copiez le dossier `data/` (base `vitrine.db`, affiches dans `media/`, sauvegardes dans `backups/`).
 

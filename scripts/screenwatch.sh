@@ -42,6 +42,32 @@ if [ -f "$STATE_DIR/pause" ]; then
   rm -f "$STATE_DIR/pause"
 fi
 
+# Relevé de l'état de l'écran juste avant de le relancer, pour comprendre pourquoi Magic Player s'est arrêté.
+# Fichiers dans data/screenwatch/journaux/ (les 60 plus récents sont gardés).
+capture_state() {
+  local slug="$1" target="$2" age="$3"
+  local dir="$STATE_DIR/journaux"
+  mkdir -p "$dir"
+  local file="$dir/$slug-$(date -d "@$NOW" +%Y%m%d-%H%M%S 2>/dev/null || echo "$NOW").txt"
+  {
+    echo "Écran : $slug ($target) — page muette depuis $age s — relevé du $(date -d "@$NOW" 2>/dev/null)"
+    echo; echo "=== Application au premier plan"
+    $ADB -s "$target" shell "dumpsys activity activities | grep -E 'mResumedActivity|mFocusedActivity|mLastPausedActivity'" 2>&1
+    echo; echo "=== Magic Player en mémoire ?"
+    $ADB -s "$target" shell "pidof $PKG || echo 'non : arrêté'" 2>&1
+    echo; echo "=== Événements du système (fermetures, plantages, mémoire)"
+    $ADB -s "$target" shell "logcat -d -b events | grep -E 'am_proc_died|am_kill|am_crash|am_anr|am_low_mem|am_focused|am_finish_activity|am_proc_start|wm_task_removed|am_wtf' | tail -n 120" 2>&1
+    echo; echo "=== Plantages"
+    $ADB -s "$target" shell "logcat -d -b crash | tail -n 120" 2>&1
+    echo; echo "=== Journal général (dernières lignes)"
+    $ADB -s "$target" shell "logcat -d -b main -b system | tail -n 400" 2>&1
+    echo; echo "=== Mémoire"
+    $ADB -s "$target" shell "cat /proc/meminfo | head -n 6" 2>&1
+  } > "$file" 2>&1
+  ls -1t "$dir"/*.txt 2>/dev/null | tail -n +61 | xargs -r rm -f
+  log "$slug : relevé enregistré ($file)"
+}
+
 status="$($STATUS_CMD 2>/dev/null)" || exit 0   # serveur de la vitrine indisponible : rien à juger
 
 for entry in $SCREENS; do
@@ -71,6 +97,10 @@ else:
   if ! $ADB -s "$target" shell true >/dev/null 2>&1; then
     log "$slug : écran injoignable par ADB ($target), éteint ou hors Wi-Fi"
     continue
+  fi
+
+  if [ "$fails" -eq 1 ]; then
+    capture_state "$slug" "$target" "$age"
   fi
 
   if [ "$fails" -le 3 ]; then
