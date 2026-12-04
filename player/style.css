@@ -206,3 +206,12 @@ body.has-ticker .view-slide { padding-bottom: calc(var(--u) * 6 + var(--u) * 6.5
 .theme-vert .v-heading { color: #fff; }
 .theme-sombre { background: #161616; color: #f3f3f3; }
 .theme-sombre .v-heading { color: var(--rouge); }
+
+/* ------------------------------------------------------------ rotation de secours (voir applyTurn) */
+html.turn-90 body, html.turn-270 body {
+  position: fixed; top: 0; left: 0;
+  width: 100vh; height: 100vw;
+  transform-origin: top left;
+}
+html.turn-90 body { transform: rotate(90deg) translateY(-100%); }
+html.turn-270 body { transform: rotate(-90deg) translateX(-100%); }

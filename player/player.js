@@ -118,8 +118,30 @@ function updateClosed() {
   }
 }
 
+// Rotation de secours : si l'écran affiche en paysage alors qu'il est réglé en portrait (ou l'inverse),
+// la vitrine fait pivoter elle-même tout l'affichage. Certains lecteurs (Magic Player) perdent leur
+// propre réglage de rotation quand ils sont relancés.
+let turned = 0;
+function viewW() { return turned ? window.innerHeight : window.innerWidth; }
+function viewH() { return turned ? window.innerWidth : window.innerHeight; }
+function applyTurn() {
+  const s = cfg.screen || {};
+  let t = 0;
+  if (!PREVIEW && !ONLY && s.orientation) {
+    const wantPortrait = s.orientation !== "landscape";
+    const isPortrait = window.innerHeight >= window.innerWidth;
+    if (wantPortrait !== isPortrait) t = Number(s.turn) === 270 ? 270 : 90;
+  }
+  if (t === turned) return;
+  turned = t;
+  document.documentElement.classList.toggle("turn-90", t === 90);
+  document.documentElement.classList.toggle("turn-270", t === 270);
+  setUnit();
+}
+window.addEventListener("resize", applyTurn);
+
 function setUnit() {
-  const u = Math.min(window.innerWidth / 100, (window.innerHeight * 0.5625) / 100);
+  const u = Math.min(viewW() / 100, (viewH() * 0.5625) / 100);
   document.documentElement.style.setProperty("--u", u + "px");
 }
 window.addEventListener("resize", setUnit);
@@ -198,6 +220,7 @@ function applyPlaylist(data) {
   }
   if (data.server_time) clockOffset = data.server_time - Date.now();
   cfg = { screen: data.screen || {}, site: data.site || {} };
+  applyTurn();
   updateClosed();
   widgetEl.hidden = !cfg.screen.corner_clock;
   renderTicker(cfg.screen.ticker || []);
@@ -259,8 +282,8 @@ function renderTicker(messages) {
   if (tickerText.textContent === text && !tickerEl.hidden) return;
   tickerText.textContent = text;
   tickerEl.hidden = false;
-  const width = tickerText.scrollWidth + window.innerWidth;
-  tickerText.style.animationDuration = Math.max(15, width / (window.innerWidth / 9)) + "s";
+  const width = tickerText.scrollWidth + viewW();
+  tickerText.style.animationDuration = Math.max(15, width / (viewW() / 9)) + "s";
 }
 
 // ---------------------------------------------------------------- ordre de diffusion
@@ -340,7 +363,7 @@ function addRibbon(root, unit) {
 function placeRibbon(root, mediaW, mediaH) {
   const ribbon = root.querySelector(".ribbon");
   if (!ribbon || !mediaW || !mediaH || root.classList.contains("fit-cover")) return;
-  const W = window.innerWidth, H = window.innerHeight;
+  const W = viewW(), H = viewH();
   const shownH = Math.min(H, W * mediaH / mediaW);
   const band = (H - shownH) / 2;
   if (band < H * 0.05) return;   // moins de 5 % de la hauteur : on garde la pastille en diagonale

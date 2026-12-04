@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS screens (
     open_time TEXT NOT NULL DEFAULT '07:00',
     close_time TEXT NOT NULL DEFAULT '21:30',
     hours_enabled INTEGER NOT NULL DEFAULT 0,
+    turn INTEGER NOT NULL DEFAULT 90,
     player_info TEXT NOT NULL DEFAULT '',
     override_text TEXT,
     override_until TEXT,
@@ -188,6 +189,8 @@ def init_db():
         columns = {r["name"] for r in conn.execute("PRAGMA table_info(screens)")}
         if "hours_enabled" not in columns:
             conn.execute("ALTER TABLE screens ADD COLUMN hours_enabled INTEGER NOT NULL DEFAULT 0")
+        if "turn" not in columns:
+            conn.execute("ALTER TABLE screens ADD COLUMN turn INTEGER NOT NULL DEFAULT 90")
         if "player_info" not in columns:
             conn.execute("ALTER TABLE screens ADD COLUMN player_info TEXT NOT NULL DEFAULT ''")
         item_columns = {r["name"] for r in conn.execute("PRAGMA table_info(items)")}

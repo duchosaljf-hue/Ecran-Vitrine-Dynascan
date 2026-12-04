@@ -223,6 +223,7 @@ class ScreenPatch(BaseModel):
     open_time: Optional[str] = None
     close_time: Optional[str] = None
     hours_enabled: Optional[bool] = None
+    turn: Optional[Literal[90, 270]] = None
 
 
 class OverrideBody(BaseModel):
@@ -767,7 +768,7 @@ def screen_dict(row, now=None):
         "weather_every": row["weather_every"], "weather_seconds": row["weather_seconds"],
         "corner_clock": bool(row["corner_clock"]), "fit": row["fit"], "ticker": row["ticker"],
         "open_time": row["open_time"], "close_time": row["close_time"],
-        "hours_enabled": bool(row["hours_enabled"]), "player_info": jloads(row["player_info"], {}),
+        "hours_enabled": bool(row["hours_enabled"]), "turn": row["turn"], "player_info": jloads(row["player_info"], {}),
         "last_seen": row["last_seen"], "last_ip": row["last_ip"],
         "online": seconds is not None and seconds <= ONLINE_SECONDS, "seconds_since": seconds,
         "override": {"text": row["override_text"], "until": row["override_until"]}
@@ -823,7 +824,7 @@ def api_screen_create(body: ScreenCreate, principal=Depends(auth.require_ready_a
             if not source:
                 raise HTTPException(404, "L'écran à copier est introuvable.")
             keys = ("orientation", "order_mode", "default_duration", "weather_every", "weather_seconds",
-                    "corner_clock", "fit", "ticker", "open_time", "close_time", "hours_enabled")
+                    "corner_clock", "fit", "ticker", "open_time", "close_time", "hours_enabled", "turn")
             sets = ", ".join(f"{k} = ?" for k in keys)
             conn.execute(f"UPDATE screens SET {sets} WHERE slug = ?", (*[source[k] for k in keys], slug))
         audit(conn, principal.username, "ecran-cree", None, f"{name} ({slug})")
@@ -866,6 +867,8 @@ def api_screen_patch(screen_id: int, body: ScreenPatch, principal=Depends(auth.r
             updates["close_time"] = valid_hhmm(body.close_time, "fermeture")
         if "hours_enabled" in fields and body.hours_enabled is not None:
             updates["hours_enabled"] = int(body.hours_enabled)
+        if "turn" in fields and body.turn is not None:
+            updates["turn"] = int(body.turn)
         if updates:
             sets = ", ".join(f"{k} = ?" for k in updates)
             conn.execute(f"UPDATE screens SET {sets} WHERE id = ?", (*updates.values(), screen_id))
@@ -1191,6 +1194,7 @@ def api_player_playlist(slug: str, request: Request, preview: int = 0, only: Opt
     paused = only is None and bool(parse_iso(screen["paused_until"]) and parse_iso(screen["paused_until"]) > now)
     payload = {
         "screen": {"slug": screen["slug"], "name": screen["name"], "orientation": screen["orientation"],
+                   "turn": screen["turn"],
                    "order_mode": screen["order_mode"],
                    "weather_every": 0 if only is not None else screen["weather_every"],
                    "weather_seconds": screen["weather_seconds"], "corner_clock": bool(screen["corner_clock"]) and only is None,

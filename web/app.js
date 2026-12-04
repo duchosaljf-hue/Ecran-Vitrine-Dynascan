@@ -807,9 +807,12 @@ function openScreenSettings(s, refresh) {
     open_time: h("input", { type: "time", value: s.open_time }),
     close_time: h("input", { type: "time", value: s.close_time }),
     hours_enabled: h("input", { type: "checkbox", checked: s.hours_enabled }),
+    turn: h("select", {}, [[90, "Vers la droite (90°)"], [270, "Vers la gauche (270°)"]].map(([v, l]) => h("option", { value: v, selected: v === (s.turn || 90) }, l))),
   };
   const body = h("div", {},
     h("div", { class: "row" }, field("Nom", f.name), field("Orientation", f.orientation)),
+    field("Si l'écran affiche dans le mauvais sens, faire pivoter l'image", f.turn,
+      "Utilisé seulement quand l'écran affiche en paysage alors qu'il est réglé en portrait (ou l'inverse). Si l'image est à l'envers, choisissez l'autre sens."),
     h("div", { class: "row" }, field("Ordre de diffusion", f.order_mode), field("Durée par défaut (s)", f.default_duration)),
     field("Affichage des affiches", f.fit),
     h("div", { class: "row" }, field("Météo toutes les … diapositives", f.weather_every, "0 = jamais"), field("Durée de la météo (s)", f.weather_seconds)),
@@ -829,7 +832,7 @@ function openScreenSettings(s, refresh) {
       name: f.name.value, orientation: f.orientation.value, order_mode: f.order_mode.value, fit: f.fit.value,
       default_duration: parseInt(f.default_duration.value, 10), weather_every: parseInt(f.weather_every.value, 10),
       weather_seconds: parseInt(f.weather_seconds.value, 10), corner_clock: f.corner_clock.checked, ticker: f.ticker.value,
-      open_time: f.open_time.value, close_time: f.close_time.value, hours_enabled: f.hours_enabled.checked,
+      open_time: f.open_time.value, close_time: f.close_time.value, hours_enabled: f.hours_enabled.checked, turn: parseInt(f.turn.value, 10),
     });
     toast("Réglages enregistrés"); refresh();
   } });
