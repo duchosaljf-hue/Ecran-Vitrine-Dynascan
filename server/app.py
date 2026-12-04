@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import List, Literal, Optional, Union
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -796,7 +796,8 @@ def api_screens(principal=Depends(auth.require_ready_user)):
     with db() as conn:
         rows = conn.execute("SELECT * FROM screens ORDER BY id").fetchall()
         default = get_settings(conn)["default_screen"]
-    return {"screens": [screen_dict(r) for r in rows], "default_screen": default, "base_url": lan_base_url()}
+    return {"screens": [screen_dict(r) for r in rows], "default_screen": default, "base_url": lan_base_url(),
+            "player_version": PLAYER_VERSION}
 
 
 @app.post("/api/screens")
@@ -1147,7 +1148,7 @@ def screen_open_now(screen, settings):
 
 @app.get("/api/player/{slug}/playlist")
 def api_player_playlist(slug: str, request: Request, preview: int = 0, only: Optional[int] = None,
-                        run: Optional[int] = None, mem: Optional[int] = None):
+                        run: Optional[int] = None, mem: Optional[int] = None, pv: Optional[str] = None):
     if only is not None:
         auth.current_principal(request)  # l'aperçu d'un bien précis exige d'être connecté
         preview = 1
@@ -1160,6 +1161,8 @@ def api_player_playlist(slug: str, request: Request, preview: int = 0, only: Opt
             if run is not None or mem is not None:
                 merged = jloads(screen["player_info"], {})
                 merged.update({"run": max(0, min(run or 0, 10 ** 8)), "mem": max(0, min(mem or 0, 10 ** 5)), "at": now_iso()})
+                if pv:
+                    merged["pv"] = pv[:40]   # version de la page réellement exécutée par l'écran
                 info = json.dumps(merged)
             conn.execute("UPDATE screens SET last_seen = ?, last_ip = ?, alerted = 0, player_info = COALESCE(?, player_info) WHERE id = ?",
                          (now_iso(), request.client.host if request.client else "", info, screen["id"]))
@@ -1239,6 +1242,18 @@ def admin_redirect():
 
 
 CFG.ensure_dirs()
+@app.get("/")
+@app.get("/index.html")
+def player_page():
+    """Page des écrans, avec des adresses de fichiers propres à chaque version : les navigateurs intégrés
+    des écrans Android gardent parfois leurs fichiers en cache sans jamais les redemander."""
+    html = (CFG.player_dir / "index.html").read_text(encoding="utf-8")
+    v = PLAYER_VERSION
+    html = html.replace('href="style.css"', f'href="style.css?v={v}"').replace('src="player.js"', f'src="player.js?v={v}"')
+    html = html.replace("<head>", f'<head>\n<meta name="vitrine-version" content="{v}">', 1)
+    return HTMLResponse(html, headers={"Cache-Control": "no-store, max-age=0"})
+
+
 app.mount("/files", StaticFiles(directory=str(CFG.media_dir)), name="files")
 app.mount("/admin", StaticFiles(directory=str(CFG.web_dir), html=True), name="admin")
 app.mount("/", StaticFiles(directory=str(CFG.player_dir), html=True), name="player")

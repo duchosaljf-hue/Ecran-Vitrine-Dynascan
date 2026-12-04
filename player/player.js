@@ -142,6 +142,7 @@ function diagnostics() {
     if (saved) start = saved; else sessionStorage.setItem("vitrine-run-start", String(start));
   } catch (_) { /* ignoré */ }
   let out = "run=" + Math.round((Date.now() - start) / 1000);
+  if (PAGE_VERSION) out += "&pv=" + encodeURIComponent(PAGE_VERSION);
   try { if (performance.memory) out += "&mem=" + Math.round(performance.memory.usedJSHeapSize / 1048576); } catch (_) { /* ignoré */ }
   return out;
 }
@@ -150,9 +151,20 @@ function diagnostics() {
 // application « poussée au second plan » d'une application fermée sans prévenir
 let reloading = false;   // rechargement voulu (mise à jour, préventif) : ce n'est pas un masquage
 
-function reloadPage() {
+// version de la page réellement chargée (inscrite par le serveur), envoyée avec le diagnostic
+const PAGE_VERSION = (document.querySelector('meta[name="vitrine-version"]') || {}).content || "";
+
+// Rechargement par une adresse nouvelle (paramètre « v ») : certains navigateurs intégrés d'écrans Android
+// resservent sinon la page et ses fichiers depuis leur cache, sans jamais prendre la nouvelle version.
+function reloadPage(version) {
   reloading = true;
-  location.reload();
+  try {
+    const url = new URL(location.href);
+    url.searchParams.set("v", version || String(Date.now()));
+    location.replace(url.toString());
+  } catch (_) {
+    location.reload();
+  }
 }
 
 function reportEvent(ev) {
@@ -181,7 +193,7 @@ async function pollPlaylist() {
 function applyPlaylist(data) {
   // après une mise à jour du serveur, la page se recharge toute seule pour prendre la nouvelle version
   if (data.app_version) {
-    if (appVersion && appVersion !== data.app_version) { reloadPage(); return; }
+    if (appVersion && appVersion !== data.app_version) { reloadPage(data.app_version); return; }
     appVersion = data.app_version;
   }
   if (data.server_time) clockOffset = data.server_time - Date.now();

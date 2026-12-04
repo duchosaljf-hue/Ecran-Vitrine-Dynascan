@@ -700,6 +700,7 @@ async function loadScreens() {
   state.screens = data.screens;
   state.defaultScreen = data.default_screen;
   state.baseUrl = data.base_url || "";
+  state.playerVersion = data.player_version || "";
   return data;
 }
 
@@ -746,6 +747,10 @@ function screenCard(s, admin, defaultSlug, refresh) {
       h("span", {}, "dernier signe : " + ago(s.seconds_since)),
       s.slug === defaultSlug ? h("span", { class: "chip light" }, "écran par défaut") : null,
       s.last_ip ? h("span", {}, s.last_ip) : null),
+    s.online && s.player_info && s.player_info.at && state.playerVersion && s.player_info.pv !== state.playerVersion
+      ? h("div", { class: "banner" }, "Cet écran affiche une ancienne version de la vitrine (" + (s.player_info.pv || "version inconnue") +
+        ") : il ne prend pas les mises à jour. Voir le guide de dépannage.")
+      : null,
     s.player_info && s.player_info.run !== undefined && s.last_seen && (!s.player_info.at || new Date(s.last_seen) - new Date(s.player_info.at) > 5 * 60 * 1000)
       ? h("div", { class: "banner" }, "Cet écran n'envoie plus de diagnostic" + (s.player_info.at ? " depuis le " + fmtDateTime(s.player_info.at) : "") +
         " : la page qu'il exécute n'est probablement pas la version actuelle de la vitrine.")
